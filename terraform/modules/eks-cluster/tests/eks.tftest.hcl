@@ -14,6 +14,11 @@ run "valid_eks_al2023_api_auth_plan" {
   }
 
   assert {
+    condition     = aws_eks_cluster.this.vpc_config[0].endpoint_private_access == true && aws_eks_cluster.this.vpc_config[0].endpoint_public_access == false
+    error_message = "EKS control plane must default to private-only endpoint access."
+  }
+
+  assert {
     condition     = length(aws_nat_gateway.this) == 1
     error_message = "Non-production default single_nat_gateway=true should provision exactly one NAT gateway."
   }

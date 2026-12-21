@@ -113,7 +113,8 @@ resource "aws_eks_cluster" "this" {
   vpc_config {
     subnet_ids              = concat(aws_subnet.public[*].id, aws_subnet.private[*].id)
     endpoint_private_access = true
-    endpoint_public_access  = true
+    endpoint_public_access  = var.endpoint_public_access
+    public_access_cidrs     = var.public_access_cidrs
   }
 
   depends_on = [aws_iam_role_policy_attachment.cluster_policy]

@@ -53,3 +53,15 @@ variable "max_size" {
   type    = number
   default = 4
 }
+
+variable "endpoint_public_access" {
+  type        = bool
+  description = "Disable public EKS API server endpoint by default (enable with restricted CIDR if needed)"
+  default     = false
+}
+
+variable "public_access_cidrs" {
+  type        = list(string)
+  description = "Allowed CIDRs when endpoint_public_access is enabled"
+  default     = []
+}
