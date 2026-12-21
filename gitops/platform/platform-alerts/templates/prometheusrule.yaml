@@ -15,5 +15,5 @@ spec:
             severity: ticket
             component: gitops
           annotations:
-            summary: "Argo CD application {{ $labels.name }} is {{ $labels.health_status }}"
+            summary: "Argo CD application {{`{{ $labels.name }}`}} is {{`{{ $labels.health_status }}`}}"
             runbook_url: "https://github.com/carlosm/k8s-gitops-observability-lab/blob/main/docs/runbooks/argocd-app-degraded.md"
