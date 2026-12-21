@@ -50,7 +50,7 @@ jobs:
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
 
       - name: Install helm-unittest
-        run: helm plugin install https://github.com/helm-unittest/helm-unittest.git --version 0.7.2
+        run: helm plugin install https://github.com/helm-unittest/helm-unittest.git --version 0.7.2 --verify=false
 
       - name: Helm lint and unittest
         run: |
