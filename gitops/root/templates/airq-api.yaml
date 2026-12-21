@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: airq-api
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argocd.io
+spec:
+  project: apps
+  source:
+    repoURL: {{ .Values.repoURL | quote }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: charts/airq-api
+    helm:
+      releaseName: airq-api
+      valuesObject:
+        replicaCount: {{ .Values.airqApi.replicaCount }}
+        image:
+          repository: {{ .Values.airqApi.imageRepository | quote }}
+          tag: {{ .Values.airqApi.imageTag | quote }}
+          pullPolicy: {{ .Values.airqApi.imagePullPolicy | quote }}
+        faultInjection:
+          enabled: {{ .Values.airqApi.faultInjectionEnabled }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: apps
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true

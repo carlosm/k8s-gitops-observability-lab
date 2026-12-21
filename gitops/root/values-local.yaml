@@ -1,0 +1,6 @@
+environment: local
+airqApi:
+  replicaCount: 1
+  imageRepository: airq-api
+  imagePullPolicy: Never
+  faultInjectionEnabled: true

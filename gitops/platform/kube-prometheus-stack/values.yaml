@@ -1,0 +1,21 @@
+prometheus:
+  prometheusSpec:
+    # Critical: discover ServiceMonitors and PrometheusRules across all namespaces
+    # regardless of chart release labels.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    retention: 2d
+
+alertmanager:
+  enabled: true
+
+grafana:
+  enabled: true
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"

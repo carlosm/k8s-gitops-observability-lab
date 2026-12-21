@@ -1,0 +1,5 @@
+apiVersion: v2
+name: gitops-root
+description: App-of-Apps root chart managing AppProjects, observability platform, and airq-api
+type: application
+version: 0.1.0
