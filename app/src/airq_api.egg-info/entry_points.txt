@@ -1,0 +1,2 @@
+[console_scripts]
+airq-api = airq_api.main:main
