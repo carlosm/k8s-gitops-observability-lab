@@ -1,0 +1,50 @@
+rule_files:
+  - ../airq-api.rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="airq-api",method="GET",route="/api/v1/stations",status_code="200"}'
+        values: '0+60x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AirqApiErrorBudgetFastBurn
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="airq-api",method="GET",route="/api/v1/stations",status_code="200"}'
+        values: '0+60x15'
+      - series: 'http_requests_total{job="airq-api",method="GET",route="/api/v1/stations",status_code="500"}'
+        values: '0+15x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AirqApiErrorBudgetFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              service: airq-api
+            exp_annotations:
+              summary: "airq-api is burning error budget at >14.4x rate (99.5% availability SLO)"
+              description: "5m error ratio is 20%; 2% of 30-day budget burns in 1h."
+              runbook_url: "https://github.com/carlosm/k8s-gitops-observability-lab/blob/main/docs/runbooks/airq-api-slo-fast-burn.md"
+
+  - interval: 1m
+    input_series:
+      - series: 'up{job="airq-api",instance="10.0.0.5:8081"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AirqApiTargetDown
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              service: airq-api
+              job: airq-api
+              instance: "10.0.0.5:8081"
+            exp_annotations:
+              summary: "Prometheus cannot scrape airq-api target"
+              description: "Target 10.0.0.5:8081 has been down for 2 minutes."
+              runbook_url: "https://github.com/carlosm/k8s-gitops-observability-lab/blob/main/docs/runbooks/airq-api-target-down.md"

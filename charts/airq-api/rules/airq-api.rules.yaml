@@ -1,0 +1,65 @@
+groups:
+  - name: airq-api.slo-recording
+    interval: 30s
+    rules:
+      - record: slo:sli_error:ratio_rate5m
+        expr: |
+          (sum(rate(http_requests_total{job="airq-api",status_code=~"5.."}[5m])) or vector(0))
+          /
+          sum(rate(http_requests_total{job="airq-api"}[5m]))
+      - record: slo:sli_error:ratio_rate30m
+        expr: |
+          (sum(rate(http_requests_total{job="airq-api",status_code=~"5.."}[30m])) or vector(0))
+          /
+          sum(rate(http_requests_total{job="airq-api"}[30m]))
+      - record: slo:sli_error:ratio_rate1h
+        expr: |
+          (sum(rate(http_requests_total{job="airq-api",status_code=~"5.."}[1h])) or vector(0))
+          /
+          sum(rate(http_requests_total{job="airq-api"}[1h]))
+      - record: slo:sli_error:ratio_rate6h
+        expr: |
+          (sum(rate(http_requests_total{job="airq-api",status_code=~"5.."}[6h])) or vector(0))
+          /
+          sum(rate(http_requests_total{job="airq-api"}[6h]))
+
+  - name: airq-api.slo-alerts
+    rules:
+      - alert: AirqApiErrorBudgetFastBurn
+        expr: |
+          slo:sli_error:ratio_rate1h > (14.4 * 0.005)
+          and
+          slo:sli_error:ratio_rate5m > (14.4 * 0.005)
+        for: 2m
+        labels:
+          severity: page
+          service: airq-api
+        annotations:
+          summary: "airq-api is burning error budget at >14.4x rate (99.5% availability SLO)"
+          description: "5m error ratio is {{ $value | humanizePercentage }}; 2% of 30-day budget burns in 1h."
+          runbook_url: "https://github.com/carlosm/k8s-gitops-observability-lab/blob/main/docs/runbooks/airq-api-slo-fast-burn.md"
+
+      - alert: AirqApiErrorBudgetSlowBurn
+        expr: |
+          slo:sli_error:ratio_rate6h > (6 * 0.005)
+          and
+          slo:sli_error:ratio_rate30m > (6 * 0.005)
+        for: 15m
+        labels:
+          severity: ticket
+          service: airq-api
+        annotations:
+          summary: "airq-api slow error budget burn (>6x rate, 99.5% SLO)"
+          description: "30m and 6h error ratios exceed 3%."
+          runbook_url: "https://github.com/carlosm/k8s-gitops-observability-lab/blob/main/docs/runbooks/airq-api-slo-slow-burn.md"
+
+      - alert: AirqApiTargetDown
+        expr: up{job="airq-api"} == 0
+        for: 2m
+        labels:
+          severity: page
+          service: airq-api
+        annotations:
+          summary: "Prometheus cannot scrape airq-api target"
+          description: "Target {{ $labels.instance }} has been down for 2 minutes."
+          runbook_url: "https://github.com/carlosm/k8s-gitops-observability-lab/blob/main/docs/runbooks/airq-api-target-down.md"
