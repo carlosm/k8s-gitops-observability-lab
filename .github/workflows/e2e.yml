@@ -1,0 +1,72 @@
+name: E2E (kind + Argo CD)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build airq-api image tagged with commit SHA
+        run: docker build -t "airq-api:${{ github.sha }}" app
+
+      - name: Create kind cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: gitops-lab
+          config: kind/cluster.yaml
+
+      - name: Load image into kind
+        run: kind load docker-image "airq-api:${{ github.sha }}" --name gitops-lab
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.10.5"
+          terraform_wrapper: false
+
+      - name: Bootstrap Argo CD and App-of-Apps via Terraform
+        working-directory: terraform/envs/local
+        run: |
+          terraform init
+          terraform apply -auto-approve             -var="target_revision=${{ github.sha }}"             -var="airq_image_tag=${{ github.sha }}"
+
+      - name: Set up Python for e2e tests
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install e2e test dependencies
+        run: pip install pytest httpx
+
+      - name: Run e2e suite (GitOps sync -> scrape -> SLO alert firing)
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: pytest -v tests/e2e
+
+      - name: Collect diagnostics on failure
+        if: failure()
+        run: |
+          mkdir -p artifacts
+          bash scripts/ci-diagnostics.sh > artifacts/diagnostics.txt 2>&1 || true
+
+      - name: Upload diagnostics artifact
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: e2e-diagnostics
+          path: artifacts/diagnostics.txt
