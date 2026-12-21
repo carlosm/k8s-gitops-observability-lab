@@ -145,6 +145,19 @@ jobs:
           terraform init -backend=false
           terraform validate
 
+      - name: Validate and test eks-cluster module
+        working-directory: terraform/modules/eks-cluster
+        run: |
+          terraform init -backend=false
+          terraform validate
+          terraform test
+
+      - name: Validate aws-eks environment
+        working-directory: terraform/envs/aws-eks
+        run: |
+          terraform init -backend=false
+          terraform validate
+
       - name: Trivy IaC config scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

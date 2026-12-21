@@ -1,0 +1,4 @@
+aws_region      = "eu-west-1"
+cluster_name    = "gitops-obs-lab"
+target_revision = "main"
+airq_image_tag  = "0.1.0"
