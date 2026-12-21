@@ -55,6 +55,10 @@ jobs:
       - name: Helm lint and unittest
         run: |
           helm lint --strict charts/airq-api
+          helm lint --strict gitops/root
+          helm lint --strict gitops/platform/platform-alerts
+          helm template platform-alerts gitops/platform/platform-alerts > /dev/null
+          helm template gitops-root gitops/root > /dev/null
           helm unittest charts/airq-api
 
       - name: Install kubeconform and validate rendered manifests
