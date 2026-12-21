@@ -40,6 +40,61 @@ jobs:
       - name: Unit tests
         run: pytest --cov=airq_api --cov-report=term-missing
 
+  helm:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+
+      - name: Install helm-unittest
+        run: helm plugin install https://github.com/helm-unittest/helm-unittest.git --version 0.7.2 --verify=false
+
+      - name: Helm lint and unittest
+        run: |
+          helm lint --strict charts/airq-api
+          helm unittest charts/airq-api
+
+      - name: Install kubeconform and validate rendered manifests
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          helm template airq-api charts/airq-api --namespace apps | ./kubeconform -strict -summary             -schema-location default             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+
+  rules:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download promtool and test SLO rules
+        run: |
+          curl -sSL https://github.com/prometheus/prometheus/releases/download/v3.1.0/prometheus-3.1.0.linux-amd64.tar.gz | tar xz
+          ./prometheus-3.1.0.linux-amd64/promtool check rules charts/airq-api/rules/airq-api.rules.yaml
+          ./prometheus-3.1.0.linux-amd64/promtool test rules charts/airq-api/rules/tests/airq-api.rules.test.yaml
+
+      - name: Validate Grafana dashboard JSON and runbook links
+        run: |
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+
+          dash = json.loads(Path("charts/airq-api/dashboards/airq-api.json").read_text())
+          assert "uid" not in dash, "Dashboard should not hardcode top-level UID"
+          assert any(v["name"] == "datasource" for v in dash["templating"]["list"])
+
+          rules_txt = Path("charts/airq-api/rules/airq-api.rules.yaml").read_text()
+          urls = re.findall(r'runbook_url:\s*"([^"]+)"', rules_txt)
+          assert len(urls) >= 3
+          prefix = "https://github.com/carlosm/k8s-gitops-observability-lab/blob/main/"
+          for u in urls:
+              assert u.startswith(prefix), f"Unexpected runbook URL: {u}"
+              rel = u[len(prefix):]
+              assert Path(rel).is_file(), f"Missing runbook file: {rel}"
+          print(f"Validated dashboard and {len(urls)} runbook links.")
+          PY
+
   image:
     runs-on: ubuntu-24.04
     steps:

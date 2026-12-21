@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-FROM python:3.12.8-slim-bookworm AS builder
+FROM python:3.12-alpine AS builder
 
 WORKDIR /build
 RUN python -m venv /opt/venv
@@ -11,14 +11,14 @@ COPY src ./src
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir .
 
-FROM python:3.12.8-slim-bookworm AS runtime
+FROM python:3.12-alpine AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH"
 
-RUN groupadd --gid 10001 app \
-    && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin app
+RUN addgroup -g 10001 -S app \
+    && adduser -u 10001 -S -G app -H -s /sbin/nologin app
 
 COPY --from=builder /opt/venv /opt/venv
 

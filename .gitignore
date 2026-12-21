@@ -18,3 +18,5 @@ htmlcov/
 # Env / OS
 .env
 .DS_Store
+
+*.egg-info/

@@ -1,0 +1,23 @@
+suite: service port isolation
+templates:
+  - service.yaml
+  - service-metrics.yaml
+tests:
+  - it: exposes only public port 8080 on public Service
+    template: service.yaml
+    asserts:
+      - lengthEqual:
+          path: spec.ports
+          count: 1
+      - equal:
+          path: spec.ports[0].port
+          value: 8080
+  - it: exposes admin port 8081 only on dedicated metrics Service
+    template: service-metrics.yaml
+    asserts:
+      - lengthEqual:
+          path: spec.ports
+          count: 1
+      - equal:
+          path: spec.ports[0].port
+          value: 8081
