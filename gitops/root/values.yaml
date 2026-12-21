@@ -1,0 +1,13 @@
+repoURL: https://github.com/carlosm/k8s-gitops-observability-lab.git
+targetRevision: main
+environment: local
+
+kubePrometheusStack:
+  chartVersion: "67.4.0"
+
+airqApi:
+  replicaCount: 2
+  imageRepository: ghcr.io/carlosm/airq-api
+  imageTag: "0.1.0"
+  imagePullPolicy: IfNotPresent
+  faultInjectionEnabled: false

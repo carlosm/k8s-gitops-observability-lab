@@ -1,0 +1,5 @@
+apiVersion: v2
+name: platform-alerts
+description: Cluster-level PrometheusRules for Argo CD and platform health
+type: application
+version: 0.1.0

@@ -1,0 +1,5 @@
+environment: eks
+airqApi:
+  replicaCount: 2
+  imagePullPolicy: IfNotPresent
+  faultInjectionEnabled: false
