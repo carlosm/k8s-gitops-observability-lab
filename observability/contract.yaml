@@ -1,0 +1,33 @@
+service: airq-api
+ports:
+  public: 8080
+  admin_metrics: 8081
+metrics:
+  - name: http_requests_total
+    type: counter
+    labels: [method, route, status_code]
+  - name: http_request_duration_seconds
+    type: histogram
+    slo_bucket_le: "0.3"
+  - name: airq_fault_injection_active
+    type: gauge
+recording_rules:
+  - slo:sli_error:ratio_rate5m
+  - slo:sli_error:ratio_rate30m
+  - slo:sli_error:ratio_rate1h
+  - slo:sli_error:ratio_rate6h
+  - slo:sli_latency_good:ratio_rate5m
+  - slo:sli_latency_good:ratio_rate1h
+alerts:
+  - name: AirqApiErrorBudgetFastBurn
+    severity: page
+    runbook: docs/runbooks/airq-api-slo-fast-burn.md
+  - name: AirqApiErrorBudgetSlowBurn
+    severity: ticket
+    runbook: docs/runbooks/airq-api-slo-fast-burn.md
+  - name: AirqApiLatencySloBurn
+    severity: ticket
+    runbook: docs/runbooks/airq-api-latency.md
+  - name: AirqApiTargetDown
+    severity: page
+    runbook: docs/runbooks/airq-api-target-down.md
